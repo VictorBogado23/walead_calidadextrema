@@ -861,16 +861,10 @@
       li.addEventListener("mousemove", function () { if (tipoIdx !== i) markTipo(i); });
     });
 
-    // ------- Prellenado (si el visitante ya dejó sus datos antes) -------
-    var saved = null;
-    try { saved = JSON.parse(store("localStorage", "walead_lead") || "null"); } catch (e) {}
-    if (saved && findCountry(saved.pais)) current = findCountry(saved.pais);
+    // Sin prellenado: el visitante siempre escribe sus datos. Se borran los
+    // datos que guardaban versiones anteriores en este navegador.
+    try { localStorage.removeItem("walead_lead"); } catch (e) {}
     setCountry(current);
-    if (saved) {
-      if (saved.email) emailInput.value = saved.email;
-      if (saved.nacional) phoneInput.value = saved.nacional;
-      if (TIPOS.indexOf(saved.tipo) !== -1) setTipo(saved.tipo);
-    }
 
     // ------- Envío -------
     form.addEventListener("submit", function (ev) {
@@ -897,13 +891,6 @@
 
       pushLead(data);
       store("sessionStorage", "walead_sent", "1");
-      store("localStorage", "walead_lead", JSON.stringify({
-        id: data.lead_id,
-        email: data.email,
-        nacional: phoneInput.value.trim(),
-        pais: current.iso,
-        tipo: data.tipo,
-      }));
 
       var msg = renderTemplate(cfg.template, {
         negocio: NAME,
