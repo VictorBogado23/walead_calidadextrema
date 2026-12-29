@@ -98,7 +98,7 @@
     resellerTriggers: textAttr("reseller-triggers", "a[class*='bannerBtn'][href*='wa.me/']"), // vacío = desactivado
     resellerPath: attr("reseller-path", "/quiero-revender"), // solo en esta página
     resellerTitle: attr("reseller-title", "Pedí tu lista de precios con descuentos especiales para revender"),
-    resellerSubtitle: textAttr("reseller-subtitle", "Te respondemos por WhatsApp con precios para tu volumen."),
+    resellerSubtitle: textAttr("reseller-subtitle", ""),
     resellerTemplate: attr("reseller-template", "¡Hola! Quiero revender sus productos. ¿Me pasan la lista de precios?"),
   };
 
@@ -407,6 +407,7 @@
     ".wl-qhead .wl-who{padding-top:2px}",
     ".wl-qhead .wl-x{margin-top:-8px;color:var(--wl-muted)}",
     ".wl-qprod{font-size:13px;line-height:1.35;color:var(--wl-muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".wl-qprod:empty{display:none}",
     ".wl-qform{padding:14px 18px 18px}",
     ".wl-qpre{display:flex;align-items:center;gap:6px;height:100%;padding:0 10px 0 12px;border-right:1px solid var(--wl-line);flex:0 0 auto}",
     ".wl-qdone{padding:4px 18px 18px}",
