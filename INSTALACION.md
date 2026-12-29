@@ -87,6 +87,10 @@ Solo **`data-phone` es obligatorio**. El resto son opcionales.
 | `data-quick-title` | `Consultá por este producto` | Título del mini formulario. |
 | `data-quick-button-text` | `Continuar en WhatsApp` | Botón del mini formulario. |
 | `data-quick-privacy` | `Usamos tu WhatsApp para contactarte.` | Texto con candado del mini formulario. Vacío = no se muestra. |
+| `data-reseller-triggers` | `.btn-revender` | Botón que abre el mini formulario para revendedores. Por defecto, el de WhatsApp del banner. Vacío = desactivado. |
+| `data-reseller-path` | `/quiero-revender` | Página donde funciona ese botón. |
+| `data-reseller-title` / `data-reseller-subtitle` | `Pedí tu lista de precios` | Título y línea de abajo del formulario para revendedores. |
+| `data-reseller-template` | `¡Hola! Quiero revender…` | Mensaje que queda escrito en WhatsApp. |
 
 ### Abrir el widget desde botones del sitio ("Contacto", "Consúltanos"…)
 
@@ -132,6 +136,10 @@ teléfono y después abre el link original del botón, con el mensaje del produc
   El formulario grande manda `walead_formulario: "completo"`.
 - El clic en ese botón ya no llega a GTM como clic en un link de WhatsApp (`clic_whatsapp`):
   la persona todavía no salió del sitio. La conversión es `walead_submit`.
+
+En la página "Quiero revender", el botón "Escribir por WhatsApp" abre el mismo formulario con
+`walead_origen` y `walead_formulario` en `"revendedor"`, y manda `walead_tipo_cliente: "Revendedor"`
+sin preguntarlo.
 
 ### El formulario
 

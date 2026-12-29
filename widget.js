@@ -94,10 +94,16 @@
     quickTitle: attr("quick-title", "Consultá por este producto"),
     quickButtonText: attr("quick-button-text", "Continuar en WhatsApp"),
     quickPrivacy: textAttr("quick-privacy", "Usamos tu WhatsApp para contactarte."),
+    // El mismo mini formulario en el botón de WhatsApp de la página "Quiero revender".
+    resellerTriggers: textAttr("reseller-triggers", "a[class*='bannerBtn'][href*='wa.me/']"), // vacío = desactivado
+    resellerPath: attr("reseller-path", "/quiero-revender"), // solo en esta página
+    resellerTitle: attr("reseller-title", "Pedí tu lista de precios"),
+    resellerSubtitle: textAttr("reseller-subtitle", "Te respondemos por WhatsApp con precios para tu volumen."),
+    resellerTemplate: attr("reseller-template", "¡Hola! Quiero revender sus productos. ¿Me pasan la lista de precios?"),
   };
 
   // {negocio} funciona en todos los textos visibles.
-  ["title", "subtitle", "greeting", "buttonText", "ctaText", "privacy", "thanks", "quickTitle", "quickButtonText", "quickPrivacy"].forEach(function (k) {
+  ["title", "subtitle", "greeting", "buttonText", "ctaText", "privacy", "thanks", "quickTitle", "quickButtonText", "quickPrivacy", "resellerTitle", "resellerSubtitle", "resellerTemplate"].forEach(function (k) {
     cfg[k] = String(cfg[k]).replace(/\{\s*negocio\s*\}/g, NAME);
   });
 
@@ -683,7 +689,7 @@
       setTimeout(function () { if (!isOpen() && !quickOpen()) toggle(true, false, "auto"); }, cfg.delay);
     }
 
-    // ------- Mini formulario de producto (solo teléfono) -------
+    // ------- Mini formulario (solo teléfono): productos y "Quiero revender" -------
     var quick = $(".wl-quick");
     var qForm = $(".wl-qform");
     var qDone = $(".wl-qdone");
@@ -693,6 +699,7 @@
     var qAnchor = null; // botón del sitio que lo abrió
     var qUrl = "";      // link de WhatsApp de ese botón (ya trae el mensaje con el producto)
     var qProduct = "";
+    var qReseller = false; // abierto desde "Quiero revender"
 
     function quickOpen() { return root.classList.contains("wl-qopen"); }
 
@@ -728,30 +735,34 @@
       quick.style.top = Math.max(edge, Math.min(top, vh - h - edge)) + "px";
       quick.style.left = Math.max(edge, Math.min(b.left + b.width / 2 - w / 2, vw - w - edge)) + "px";
     }
-    // Solo vale el mismo producto: si cambió, el formulario abierto ya no corresponde.
+    function onResellerPage() { return location.pathname.indexOf(cfg.resellerPath) === 0; }
+    // Solo vale el mismo botón: si cambió el producto o la página, el formulario ya no corresponde.
     function findQuickAnchor() {
-      var els = document.querySelectorAll(cfg.quickTriggers);
+      if (qReseller && !onResellerPage()) return null;
+      var els = document.querySelectorAll(qReseller ? cfg.resellerTriggers : cfg.quickTriggers);
       for (var i = 0; i < els.length; i++) if (els[i].href === qUrl) return els[i];
       return null;
     }
 
-    function openQuick(el) {
+    function openQuick(el, reseller) {
       if (isOpen()) toggle(false);
       qAnchor = el;
       qUrl = el.href || "";
-      qProduct = productName(qUrl);
+      qReseller = !!reseller;
+      qProduct = qReseller ? "" : productName(qUrl);
       // Cada consulta empieza vacía: no se guarda ni se precarga el número.
       qForm.reset();
       setState(qField, "", false);
       qForm.hidden = false;
       qDone.hidden = true;
-      $(".wl-qprod").textContent = qProduct;
+      $("#wl-qtitle").textContent = qReseller ? cfg.resellerTitle : cfg.quickTitle;
+      $(".wl-qprod").textContent = qReseller ? cfg.resellerSubtitle : qProduct;
       applyTheme();
       var was = quickOpen();
       root.classList.add("wl-qopen");
       quick.setAttribute("aria-hidden", "false");
       placeQuick();
-      if (!was) track({ event: "walead_open", walead_origen: "producto" });
+      if (!was) track({ event: "walead_open", walead_origen: qReseller ? "revendedor" : "producto" });
       // Dentro del mismo toque, para que en iPhone también aparezca el teclado.
       qInput.focus({ preventScroll: true });
     }
@@ -777,18 +788,23 @@
       return (/^\s*(\+|00)/.test(v) && countryFromIntl(v, AR)) || AR;
     }
 
-    if (cfg.quickTriggers) {
+    if (cfg.quickTriggers || cfg.resellerTriggers) {
+      // Un selector mal escrito o vacío no coincide con nada.
+      var match = function (el, sel) {
+        try { return sel ? el.closest(sel) : null; } catch (e) { return null; }
+      };
       // En window y en captura: antes que el sitio y que GTM. Se corta el evento porque
       // la persona todavía no fue a WhatsApp: no tiene que contar como clic_whatsapp.
       var onQuickClick = function (ev) {
         if (ev.type === "auxclick" && ev.button !== 1) return;
-        var t = ev.target, hit = null;
+        var t = ev.target;
         if (!t || !t.closest) return;
-        try { hit = t.closest(cfg.quickTriggers); } catch (e) { return; }
-        if (!hit) return;
+        var hit = match(t, cfg.quickTriggers);
+        var reseller = !hit && onResellerPage() ? match(t, cfg.resellerTriggers) : null;
+        if (!hit && !reseller) return;
         ev.preventDefault();
         ev.stopImmediatePropagation();
-        openQuick(hit);
+        openQuick(hit || reseller, !!reseller);
       };
       window.addEventListener("click", onQuickClick, true);
       window.addEventListener("auxclick", onQuickClick, true); // botón del medio
@@ -826,12 +842,21 @@
       var v = qInput.value;
       var c = quickCountry(v);
       var tel = toE164(v, c);
-      pushLead({ lead_id: leadId("", tel), telefono: tel, pais: c.iso, formulario: "producto", producto: qProduct });
+      pushLead({
+        lead_id: leadId("", tel),
+        telefono: tel,
+        pais: c.iso,
+        tipo: qReseller ? "Revendedor" : undefined,
+        formulario: qReseller ? "revendedor" : "producto",
+        producto: qProduct || undefined,
+      });
       store("sessionStorage", "walead_sent", "1");
 
-      // Se respeta el link del botón; si no era de WhatsApp, se arma uno.
-      var url = /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(qUrl) ? qUrl
-        : "https://wa.me/" + cfg.phone + "?text=" + encodeURIComponent("Hola! Quiero consultar por este producto: " + qProduct);
+      // En productos se respeta el link del botón (ya trae el mensaje). El de "Quiero
+      // revender" no trae mensaje y le falta el 549: se arma con el número del widget.
+      var url = !qReseller && /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(qUrl) ? qUrl
+        : "https://wa.me/" + cfg.phone + "?text=" + encodeURIComponent(
+          qReseller ? cfg.resellerTemplate : "Hola! Quiero consultar por este producto: " + qProduct);
       $(".wl-qlink").href = url;
       qForm.hidden = true;
       qDone.hidden = false;
@@ -1145,11 +1170,11 @@
     track({
       event: "walead_submit",         // <- activador en GTM
       walead_lead_id: data.lead_id,   // estable por persona (el event_id lo genera GTM)
-      // En el mini formulario, email y tipo van undefined a propósito: así GTM no
+      // En el mini formulario, email (y tipo, en productos) van undefined a propósito: así GTM no
       // arrastra los de un envío anterior en la misma página.
       walead_tipo_cliente: data.tipo, // Consumidor Final | Institución | Revendedor
-      walead_formulario: data.formulario, // completo | producto
-      walead_producto: data.producto,     // solo en el mini formulario
+      walead_formulario: data.formulario, // completo | producto | revendedor
+      walead_producto: data.producto,     // solo en el mini formulario de producto
       // Formato que esperan GA4 / Google Ads para datos proporcionados por el usuario.
       user_data: {
         email: data.email,
