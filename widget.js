@@ -85,10 +85,19 @@
     // Además, siempre funcionan [data-walead-open] y a[href="#walead"].
     triggers: attr("triggers", ""),
     launcher: String(attr("launcher", "true")) !== "false", // false = sin burbuja flotante
+    // Mini formulario (solo teléfono) para el botón "Consultar por WhatsApp" de cada producto.
+    // Se reconoce por la clase o por el mensaje del link, por si el sitio cambia uno de los dos.
+    quickTriggers: textAttr(
+      "quick-triggers",
+      "a[class*='whatsappBtn'],a[href*='wa.me/'][href*='consultar%20por%20este%20producto']"
+    ), // vacío = desactivado
+    quickTitle: attr("quick-title", "Consultá por este producto"),
+    quickButtonText: attr("quick-button-text", "Continuar en WhatsApp"),
+    quickPrivacy: textAttr("quick-privacy", "Usamos tu WhatsApp para contactarte."),
   };
 
   // {negocio} funciona en todos los textos visibles.
-  ["title", "subtitle", "greeting", "buttonText", "ctaText", "privacy", "thanks"].forEach(function (k) {
+  ["title", "subtitle", "greeting", "buttonText", "ctaText", "privacy", "thanks", "quickTitle", "quickButtonText", "quickPrivacy"].forEach(function (k) {
     cfg[k] = String(cfg[k]).replace(/\{\s*negocio\s*\}/g, NAME);
   });
 
@@ -384,6 +393,19 @@
 
     ".wl-backdrop{display:none}",
 
+    // Mini formulario de producto: en escritorio, globo junto al botón; en celular, sube desde abajo.
+    ".wl-quick{position:fixed;z-index:2147483001;width:340px;max-width:calc(100vw - 24px);background:var(--wl-bg);border-radius:20px;box-shadow:0 0 0 1px var(--wl-edge),0 2px 8px rgba(0,0,0,.08),0 16px 48px rgba(0,0,0,.22);opacity:0;visibility:hidden;transform:translateY(8px) scale(.98);transition:opacity .18s ease,transform .22s cubic-bezier(.16,1,.3,1),visibility 0s linear .22s}",
+    ".wl-qopen .wl-quick{opacity:1;visibility:visible;transform:none;transition-delay:0s}",
+    ".wl-qhead{display:flex;align-items:flex-start;gap:12px;padding:16px 8px 0 18px}",
+    ".wl-qhead>svg{flex:0 0 auto;width:28px;height:28px;margin-top:3px;color:var(--wl-brand)}",
+    ".wl-qhead .wl-who{padding-top:2px}",
+    ".wl-qhead .wl-x{margin-top:-8px;color:var(--wl-muted)}",
+    ".wl-qprod{font-size:13px;line-height:1.35;color:var(--wl-muted);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    ".wl-qform{padding:14px 18px 18px}",
+    ".wl-qpre{display:flex;align-items:center;gap:6px;height:100%;padding:0 10px 0 12px;border-right:1px solid var(--wl-line);flex:0 0 auto}",
+    ".wl-qdone{padding:4px 18px 18px}",
+    ".wl-qdone p{margin:10px 0 14px;font-size:14px;color:var(--wl-soft)}",
+
     // Sin burbuja: el panel se abre solo desde botones del sitio.
     ".wl-nolauncher .wl-launch,.wl-nolauncher .wl-cta{display:none}",
     ".wl-nolauncher .wl-panel{bottom:20px;max-height:calc(100vh - 40px)}",
@@ -398,7 +420,10 @@
     ".wl-open .wl-launch{opacity:0;pointer-events:none}",
     ".wl-launch{bottom:16px}.wl-right .wl-launch{right:16px}.wl-left .wl-launch{left:16px}",
     ".wl-cta{bottom:27px}.wl-right .wl-cta{right:86px}.wl-left .wl-cta{left:86px}",
-    ".wl-form{padding-bottom:calc(16px + env(safe-area-inset-bottom))}",
+    ".wl-form,.wl-qform,.wl-qdone{padding-bottom:calc(16px + env(safe-area-inset-bottom))}",
+    ".wl-quick{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-width:100%;border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .3s}",
+    ".wl-qopen .wl-backdrop{opacity:1;visibility:visible;transition-delay:0s}",
+    ".wl-qopen .wl-launch,.wl-qopen .wl-cta{opacity:0;pointer-events:none}",
     "}",
 
     "@media (prefers-reduced-motion:reduce){.wl *,.wl *::before,.wl *::after{animation:none!important;transition:none!important}}",
@@ -515,6 +540,30 @@
           '<ul class="wl-list" id="wl-list" role="listbox" aria-label="Países"></ul>' +
         "</div>" +
       "</div>" +
+      '<div class="wl-quick" role="dialog" aria-modal="false" aria-labelledby="wl-qtitle" aria-hidden="true">' +
+        '<div class="wl-qhead">' + waIcon +
+          '<div class="wl-who"><h3 class="wl-title" id="wl-qtitle">' + escapeHtml(cfg.quickTitle) + "</h3>" +
+            '<div class="wl-qprod"></div></div>' +
+          '<button class="wl-x wl-qx" type="button" aria-label="Cerrar">' + xIcon + "</button>" +
+        "</div>" +
+        '<form class="wl-qform" novalidate>' +
+          '<div class="wl-field" data-f="qphone">' +
+            '<label for="wl-qphone">Tu WhatsApp</label>' +
+            '<div class="wl-control wl-phone">' +
+              '<span class="wl-qpre"><img class="wl-flag" src="' + flagUrl("AR") + '" alt="" width="22" height="16"><span class="wl-dial">+54</span></span>' +
+              '<input id="wl-qphone" type="tel" name="phone" autocomplete="tel-national" inputmode="tel" enterkeyhint="go" placeholder="' + findCountry("AR").example + '" aria-describedby="wl-qphone-err" required>' +
+              okIcon +
+            "</div>" +
+            '<div class="wl-err" id="wl-qphone-err" role="alert">' + alertIcon + "<span></span></div>" +
+          "</div>" +
+          '<button class="wl-submit" type="submit">' + waIcon + "<span>" + escapeHtml(cfg.quickButtonText) + "</span></button>" +
+          (cfg.quickPrivacy ? '<p class="wl-privacy">' + lockIcon + "<span>" + escapeHtml(cfg.quickPrivacy) + "</span></p>" : "") +
+        "</form>" +
+        '<div class="wl-qdone" hidden>' +
+          "<p>¡Listo! Si WhatsApp no se abrió solo, tocá el botón.</p>" +
+          '<a class="wl-submit wl-qlink" target="_blank" rel="noopener">' + waIcon + "<span>Abrir WhatsApp</span></a>" +
+        "</div>" +
+      "</div>" +
       (cfg.ctaText ? '<button class="wl-cta" type="button">' + escapeHtml(cfg.ctaText) + "</button>" : "") +
       '<button class="wl-launch" type="button" aria-label="Abrir chat de WhatsApp" aria-expanded="false">' +
         waIcon + closeIcon +
@@ -570,6 +619,7 @@
       if (open === undefined) open = !isOpen();
       if (open === isOpen()) return;
       if (open) {
+        closeQuick();
         track({ event: "walead_open", walead_origen: origen || "api" });
         applyTheme();
       }
@@ -593,7 +643,7 @@
       }
     }
     launch.addEventListener("click", function () { toggle(undefined, true, "burbuja"); });
-    $(".wl-x").addEventListener("click", function () { toggle(false, true); });
+    $(".wl-head .wl-x").addEventListener("click", function () { toggle(false, true); });
     $(".wl-backdrop").addEventListener("click", function () { toggle(false, true); });
     if (cta && cfg.launcher) {
       cta.addEventListener("click", function () { toggle(true, true, "burbuja"); });
@@ -630,8 +680,165 @@
 
     // Apertura automática (una vez por sesión, si no la cerró ni envió antes).
     if (cfg.delay > 0 && !store("sessionStorage", "walead_closed") && !store("sessionStorage", "walead_sent")) {
-      setTimeout(function () { if (!isOpen()) toggle(true, false, "auto"); }, cfg.delay);
+      setTimeout(function () { if (!isOpen() && !quickOpen()) toggle(true, false, "auto"); }, cfg.delay);
     }
+
+    // ------- Mini formulario de producto (solo teléfono) -------
+    var quick = $(".wl-quick");
+    var qForm = $(".wl-qform");
+    var qDone = $(".wl-qdone");
+    var qField = $('[data-f="qphone"]');
+    var qInput = $("#wl-qphone");
+    var AR = findCountry("AR");
+    var qAnchor = null; // botón del sitio que lo abrió
+    var qUrl = "";      // link de WhatsApp de ese botón (ya trae el mensaje con el producto)
+    var qProduct = "";
+
+    function quickOpen() { return root.classList.contains("wl-qopen"); }
+
+    // Nombre del producto: sale del mensaje del link y, si no está, del título de la página.
+    function productName(url) {
+      var m = null;
+      try { m = /producto:\s*([^\n]+)/i.exec(new URL(url).searchParams.get("text") || ""); } catch (e) {}
+      if (m) return m[1].trim();
+      var h1 = document.querySelector("h1");
+      return h1 ? h1.textContent.trim() : "";
+    }
+
+    // Escritorio: debajo del botón, o arriba si no entra. Celular: apoyado sobre el teclado.
+    function placeQuick() {
+      if (!quickOpen()) return;
+      if (!qAnchor || !qAnchor.isConnected) {
+        // El sitio pudo volver a dibujar el botón, o la persona cambió de página.
+        qAnchor = findQuickAnchor();
+        if (!qAnchor) return closeQuick();
+      }
+      var vv = window.visualViewport;
+      if (window.innerWidth <= 480) {
+        var kb = vv ? window.innerHeight - vv.height - vv.offsetTop : 0;
+        quick.style.bottom = kb > 0 ? kb + "px" : "";
+        return;
+      }
+      quick.style.bottom = "";
+      var b = qAnchor.getBoundingClientRect();
+      var w = quick.offsetWidth, h = quick.offsetHeight, gap = 10, edge = 12;
+      var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      var top = b.bottom + gap;
+      if (top + h > vh - edge && b.top - gap - h >= edge) top = b.top - gap - h;
+      quick.style.top = Math.max(edge, Math.min(top, vh - h - edge)) + "px";
+      quick.style.left = Math.max(edge, Math.min(b.left + b.width / 2 - w / 2, vw - w - edge)) + "px";
+    }
+    // Solo vale el mismo producto: si cambió, el formulario abierto ya no corresponde.
+    function findQuickAnchor() {
+      var els = document.querySelectorAll(cfg.quickTriggers);
+      for (var i = 0; i < els.length; i++) if (els[i].href === qUrl) return els[i];
+      return null;
+    }
+
+    function openQuick(el) {
+      if (isOpen()) toggle(false);
+      qAnchor = el;
+      qUrl = el.href || "";
+      qProduct = productName(qUrl);
+      // Cada consulta empieza vacía: no se guarda ni se precarga el número.
+      qForm.reset();
+      setState(qField, "", false);
+      qForm.hidden = false;
+      qDone.hidden = true;
+      $(".wl-qprod").textContent = qProduct;
+      applyTheme();
+      var was = quickOpen();
+      root.classList.add("wl-qopen");
+      quick.setAttribute("aria-hidden", "false");
+      placeQuick();
+      if (!was) track({ event: "walead_open", walead_origen: "producto" });
+      // Dentro del mismo toque, para que en iPhone también aparezca el teclado.
+      qInput.focus({ preventScroll: true });
+    }
+    function closeQuick(refocus) {
+      if (!quickOpen()) return;
+      root.classList.remove("wl-qopen");
+      quick.setAttribute("aria-hidden", "true");
+      qInput.blur();
+      if (refocus && qAnchor && qAnchor.isConnected) qAnchor.focus({ preventScroll: true });
+      qAnchor = null;
+    }
+
+    function validateQuick() {
+      var v = qInput.value.trim();
+      var msg = !v ? "Ingresá tu número de WhatsApp"
+        : !toE164(v, quickCountry(v)) ? "Revisá el número, con código de área. Ej: " + AR.example.replace(/ /g, "\u00a0") : "";
+      setState(qField, msg, !msg);
+      placeQuick(); // el mensaje de error cambia el alto
+      return !msg;
+    }
+    // Argentina, salvo que escriban el número con +código de otro país.
+    function quickCountry(v) {
+      return (/^\s*(\+|00)/.test(v) && countryFromIntl(v, AR)) || AR;
+    }
+
+    if (cfg.quickTriggers) {
+      // En window y en captura: antes que el sitio y que GTM. Se corta el evento porque
+      // la persona todavía no fue a WhatsApp: no tiene que contar como clic_whatsapp.
+      var onQuickClick = function (ev) {
+        if (ev.type === "auxclick" && ev.button !== 1) return;
+        var t = ev.target, hit = null;
+        if (!t || !t.closest) return;
+        try { hit = t.closest(cfg.quickTriggers); } catch (e) { return; }
+        if (!hit) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        openQuick(hit);
+      };
+      window.addEventListener("click", onQuickClick, true);
+      window.addEventListener("auxclick", onQuickClick, true); // botón del medio
+    }
+
+    document.addEventListener("mousedown", function (ev) {
+      if (quickOpen() && !host.contains(ev.target)) closeQuick();
+    }, true);
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && quickOpen()) closeQuick(true);
+    });
+    $(".wl-backdrop").addEventListener("click", function () { closeQuick(true); });
+    $(".wl-qx").addEventListener("click", function () { closeQuick(true); });
+    window.addEventListener("scroll", placeQuick, { passive: true, capture: true });
+    window.addEventListener("resize", placeQuick);
+    window.addEventListener("popstate", function () { closeQuick(); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", placeQuick);
+      window.visualViewport.addEventListener("scroll", placeQuick);
+    }
+
+    qInput.addEventListener("input", function () {
+      markStart();
+      var clean = qInput.value.replace(/[^\d\s()+.-]/g, "");
+      if (clean !== qInput.value) qInput.value = clean;
+      var ok = !!toE164(clean, quickCountry(clean));
+      // El tilde aparece apenas el número está completo; el error, recién al enviar.
+      if (ok || qField.classList.contains("wl-invalid")) validateQuick();
+      else setState(qField, "", false);
+    });
+
+    qForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!validateQuick()) return qInput.focus();
+      var v = qInput.value;
+      var c = quickCountry(v);
+      var tel = toE164(v, c);
+      pushLead({ lead_id: leadId("", tel), telefono: tel, pais: c.iso, formulario: "producto", producto: qProduct });
+      store("sessionStorage", "walead_sent", "1");
+
+      // Se respeta el link del botón; si no era de WhatsApp, se arma uno.
+      var url = /^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(qUrl) ? qUrl
+        : "https://wa.me/" + cfg.phone + "?text=" + encodeURIComponent("Hola! Quiero consultar por este producto: " + qProduct);
+      $(".wl-qlink").href = url;
+      qForm.hidden = true;
+      qDone.hidden = false;
+      placeQuick();
+      $(".wl-qlink").focus({ preventScroll: true });
+      window.open(url, "_blank", "noopener");
+    });
 
     // ------- Selector de país -------
     var current = findCountry(detectCountry());
@@ -887,6 +1094,7 @@
         telefono: telefono,
         pais: current.iso,
         tipo: tipo,
+        formulario: "completo",
       };
 
       pushLead(data);
@@ -925,17 +1133,23 @@
     // Solo se frena el doble envío accidental del mismo lead dentro de 1 minuto
     // en la misma página (ahí se publica walead_repeat).
     window.__waLeadSent = window.__waLeadSent || {};
-    var antes = window.__waLeadSent[data.lead_id];
+    // Consultar por otro producto es una consulta nueva.
+    var clave = data.lead_id + "|" + (data.producto || "");
+    var antes = window.__waLeadSent[clave];
     if (antes && Date.now() - antes < 60000) {
       track({ event: "walead_repeat", walead_lead_id: data.lead_id });
       return;
     }
-    window.__waLeadSent[data.lead_id] = Date.now();
+    window.__waLeadSent[clave] = Date.now();
 
     track({
       event: "walead_submit",         // <- activador en GTM
       walead_lead_id: data.lead_id,   // estable por persona (el event_id lo genera GTM)
+      // En el mini formulario, email y tipo van undefined a propósito: así GTM no
+      // arrastra los de un envío anterior en la misma página.
       walead_tipo_cliente: data.tipo, // Consumidor Final | Institución | Revendedor
+      walead_formulario: data.formulario, // completo | producto
+      walead_producto: data.producto,     // solo en el mini formulario
       // Formato que esperan GA4 / Google Ads para datos proporcionados por el usuario.
       user_data: {
         email: data.email,

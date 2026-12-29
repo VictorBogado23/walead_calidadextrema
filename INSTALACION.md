@@ -83,6 +83,10 @@ Solo **`data-phone` es obligatorio**. El resto son opcionales.
 | `data-thanks` | `Te estamos llevando…` | Texto de la pantalla de confirmación. |
 | `data-triggers` | `.btn-contacto` | Selector CSS de botones/links del sitio que abren el widget. Ver abajo. |
 | `data-launcher` | `false` | Oculta la burbuja flotante: el widget se abre solo desde botones del sitio. |
+| `data-quick-triggers` | `.btn-producto` | Botones que abren el mini formulario (solo teléfono). Por defecto, "Consultar por WhatsApp" de cada producto. Vacío = desactivado. |
+| `data-quick-title` | `Consultá por este producto` | Título del mini formulario. |
+| `data-quick-button-text` | `Continuar en WhatsApp` | Botón del mini formulario. |
+| `data-quick-privacy` | `Usamos tu WhatsApp para contactarte.` | Texto con candado del mini formulario. Vacío = no se muestra. |
 
 ### Abrir el widget desde botones del sitio ("Contacto", "Consúltanos"…)
 
@@ -117,6 +121,17 @@ WaLead.toggle(); // alterna
 En los tres casos el clic no navega (si era un link, se cancela) y se abre el panel.
 Cada apertura publica `dataLayer.push({event:"walead_open", walead_origen})`, con origen
 `burbuja`, `boton`, `auto` o `api`. Ver [embudo](#embudo-de-conversión).
+
+### Mini formulario de producto
+
+El botón "Consultar por WhatsApp" de cada producto abre un formulario chico que pide solo el
+teléfono y después abre el link original del botón, con el mensaje del producto ya escrito.
+
+- Publica `walead_open` con `walead_origen: "producto"` y, al enviar, `walead_submit` sin email
+  ni tipo de cliente, con `walead_formulario: "producto"` y `walead_producto` (nombre del producto).
+  El formulario grande manda `walead_formulario: "completo"`.
+- El clic en ese botón ya no llega a GTM como clic en un link de WhatsApp (`clic_whatsapp`):
+  la persona todavía no salió del sitio. La conversión es `walead_submit`.
 
 ### El formulario
 
