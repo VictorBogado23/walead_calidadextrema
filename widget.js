@@ -97,7 +97,7 @@
     // El mismo mini formulario en el botón de WhatsApp de la página "Quiero revender".
     resellerTriggers: textAttr("reseller-triggers", "a[class*='bannerBtn'][href*='wa.me/']"), // vacío = desactivado
     resellerPath: attr("reseller-path", "/quiero-revender"), // solo en esta página
-    resellerTitle: attr("reseller-title", "Pedí tu lista de precios"),
+    resellerTitle: attr("reseller-title", "Pedí tu lista de precios con descuentos especiales para revender"),
     resellerSubtitle: textAttr("reseller-subtitle", "Te respondemos por WhatsApp con precios para tu volumen."),
     resellerTemplate: attr("reseller-template", "¡Hola! Quiero revender sus productos. ¿Me pasan la lista de precios?"),
   };

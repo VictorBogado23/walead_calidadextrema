@@ -89,7 +89,7 @@ Solo **`data-phone` es obligatorio**. El resto son opcionales.
 | `data-quick-privacy` | `Usamos tu WhatsApp para contactarte.` | Texto con candado del mini formulario. Vacío = no se muestra. |
 | `data-reseller-triggers` | `.btn-revender` | Botón que abre el mini formulario para revendedores. Por defecto, el de WhatsApp del banner. Vacío = desactivado. |
 | `data-reseller-path` | `/quiero-revender` | Página donde funciona ese botón. |
-| `data-reseller-title` / `data-reseller-subtitle` | `Pedí tu lista de precios` | Título y línea de abajo del formulario para revendedores. |
+| `data-reseller-title` / `data-reseller-subtitle` | `Pedí tu lista de precios con descuentos especiales para revender` | Título y línea de abajo del formulario para revendedores. |
 | `data-reseller-template` | `¡Hola! Quiero revender…` | Mensaje que queda escrito en WhatsApp. |
 
 ### Abrir el widget desde botones del sitio ("Contacto", "Consúltanos"…)
